@@ -21,6 +21,15 @@ A free flashcard app for high school students preparing for HOSA (Future Health 
 
 All sample content is original practice material. It is not official HOSA test content, and this project is not affiliated with HOSA. Check the current event guidelines on hosa.org.
 
+## Install it on your phone
+
+Open https://sadrmolaei.github.io/hosa-preparation-/ on your phone, then:
+
+- **iPhone (Safari):** tap the Share button, then **Add to Home Screen**.
+- **Android (Chrome):** tap the ⋮ menu, then **Install app** (or **Add to Home screen**).
+
+It opens full screen with its own icon. After the first visit it also works offline, so you can study without a connection.
+
 ## Run it
 
 It is a single HTML file with no build step. Open `index.html` in a browser, or use the live version at https://sadrmolaei.github.io/hosa-preparation-/
