@@ -12,6 +12,9 @@ A free flashcard app for high school students preparing for HOSA (Future Health 
 
 ## Sample decks
 
+- Medical Assisting: Office, Legal & Insurance
+- Medical Assisting: Clinical & Lab
+- Medical Assisting: Round 2 Skills
 - Medical Math: Conversions & Formulas
 - Medical Math: Practice Problems (worked dosage, IV rate, dilution, conversion and statistics problems)
 - Medical Terminology: Word Parts
