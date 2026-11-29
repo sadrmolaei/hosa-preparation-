@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Health Science Flashcards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a study desk. Deck shelf on the home view; one large ruled index card centered in study view. */
+:root {
+  --bg: #eef2f6;
+  --surface: #ffffff;
+  --ink: #142336;
+  --muted: #5b6b7e;
+  --line: #d6dee8;
+  --rule: #c9dcef;
+  --margin-rule: #e8a5a5;
+  --accent: #1f5fae;
+  --accent-ink: #ffffff;
+  --known: #1c8a5a;
+  --known-soft: #dcf2e7;
+  --learn: #c4542f;
+  --learn-soft: #fbe5dc;
+  --shadow: 0 1px 2px rgba(20,35,54,.06), 0 8px 24px rgba(20,35,54,.08);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1722; --surface: #172333; --ink: #e6edf5; --muted: #93a3b6; --line: #2a3a4f;
+  --rule: #23364d; --margin-rule: #6e3a3e; --accent: #6aa8f0; --accent-ink: #0b1420;
+  --known: #4cc38a; --known-soft: #143326; --learn: #f08a63; --learn-soft: #3a2118;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1722; --surface: #172333; --ink: #e6edf5; --muted: #93a3b6; --line: #2a3a4f;
+  --rule: #23364d; --margin-rule: #6e3a3e; --accent: #6aa8f0; --accent-ink: #0b1420;
+  --known: #4cc38a; --known-soft: #143326; --learn: #f08a63; --learn-soft: #3a2118;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 24px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+h3 { font-size: 1.08rem; font-weight: 700; }
+.eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+button, .btn { font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; line-height: 1.2; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, .deck:focus-visible, .card:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding-inline: 8px; }
+button.ghost:hover { color: var(--ink); }
+button.danger { color: var(--learn); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+kbd { font-family: var(--f-mono); font-size: .72rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; color: var(--muted); }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+header.top p { margin: 6px 0 0; max-width: 60ch; }
+.sync { font-size: .78rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync[data-state="cloud"]::before { background: var(--known); }
+
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.deck { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); min-width: 0; }
+.deck .meta { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; color: var(--muted); }
+.deck p.desc { margin: 0; color: var(--muted); font-size: .88rem; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; }
+.bar .k { background: var(--known); }
+.bar .l { background: var(--learn); }
+.legend { display: flex; gap: 12px; font-size: .78rem; color: var(--muted); flex-wrap: wrap; }
+.legend b { font-family: var(--f-mono); font-weight: 500; color: var(--ink); }
+.deck .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.tag { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--accent); }
+.newdeck { border: 2px dashed var(--line); background: transparent; box-shadow: none; justify-content: center; align-items: center; text-align: center; min-height: 190px; cursor: pointer; color: var(--muted); }
+.newdeck:hover { border-color: var(--accent); color: var(--ink); }
+.newdeck strong { font-family: var(--f-display); font-size: 1.1rem; color: var(--ink); }
+
+/* Study */
+.studybar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.studybar .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.studybar .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.stage { display: grid; justify-items: center; gap: 18px; }
+.counter { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; justify-content: center; }
+.counter b { font-family: var(--f-mono); font-weight: 500; }
+.counter .k b { color: var(--known); } .counter .l b { color: var(--learn); }
+
+.card { width: min(640px, 100%); aspect-ratio: 5 / 3; perspective: 1400px; cursor: pointer; border: 0; padding: 0; background: none; border-radius: 16px; max-width: 100%; }
+.card .inner { position: relative; width: 100%; height: 100%; transition: transform .45s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
+.card.flipped .inner { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; background: var(--surface);
+  border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; padding: 28px 28px 28px 56px; overflow: auto; text-align: center; }
+/* index-card ruling: red margin line + faint blue rules on the answer side */
+.face::before { content: ""; position: absolute; top: 0; bottom: 0; left: 36px; width: 2px; background: var(--margin-rule); opacity: .7; }
+.face.back { transform: rotateY(180deg); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); background-position: 0 56px; }
+.face .lbl { position: absolute; top: 14px; left: 52px; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.face .txt { font-family: var(--f-display); font-weight: 500; font-size: clamp(1.25rem, 3.6vw, 2.1rem); line-height: 1.25; overflow-wrap: anywhere; }
+.face .txt { white-space: pre-line; }
+.face.back .txt { font-family: var(--f-body); font-weight: 500; font-size: clamp(1rem, 2.6vw, 1.35rem); line-height: 1.5; }
+.face .hint { position: absolute; bottom: 12px; right: 16px; font-size: .75rem; color: var(--muted); }
+.face .mark { position: absolute; top: 12px; right: 14px; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.mark.known { background: var(--known-soft); color: var(--known); }
+.mark.learning { background: var(--learn-soft); color: var(--learn); }
+@media (prefers-reduced-motion: reduce) { .card .inner { transition: none; } }
+
+.answer { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.answer button { min-width: 170px; justify-content: center; padding: 12px 18px; }
+.answer .learn { background: var(--learn-soft); color: var(--learn); border-color: transparent; }
+.answer .know { background: var(--known-soft); color: var(--known); border-color: transparent; }
+.answer .learn:hover { border-color: var(--learn); } .answer .know:hover { border-color: var(--known); }
+.keys { font-size: .78rem; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); width: min(640px, 100%); }
+.done { text-align: center; display: grid; gap: 14px; justify-items: center; }
+.done .big { font-family: var(--f-display); font-size: 2.6rem; font-weight: 700; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* Quiz */
+.q { display: grid; gap: 16px; }
+.q .prompt { font-family: var(--f-display); font-size: clamp(1.1rem, 3vw, 1.45rem); font-weight: 500; line-height: 1.35; }
+.opts { display: grid; gap: 10px; }
+.opts button { justify-content: flex-start; text-align: left; padding: 12px 14px; font-weight: 500; white-space: normal; }
+.opts button .letter { font-family: var(--f-mono); color: var(--muted); flex: none; }
+.opts button:disabled { opacity: 1; cursor: default; }
+.solution { white-space: pre-line; background: var(--bg); border-radius: 10px; padding: 12px 14px; font-size: .92rem; }
+.opts button.right { background: var(--known-soft); border-color: var(--known); color: var(--ink); }
+.opts button.wrong { background: var(--learn-soft); border-color: var(--learn); color: var(--ink); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+
+/* Editor */
+.editor { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 600; font-size: .88rem; }
+input[type=text], textarea, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+textarea { min-height: 240px; font-family: var(--f-mono); font-size: .85rem; line-height: 1.6; resize: vertical; }
+.help { font-size: .82rem; color: var(--muted); }
+.help code { font-family: var(--f-mono); font-size: .8rem; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.preview { border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; max-height: 260px; overflow-y: auto; }
+.preview table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.preview td, .preview th { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.preview th { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); position: sticky; top: 0; background: var(--surface); }
+.preview td:first-child { font-weight: 600; white-space: nowrap; }
+.err { color: var(--learn); font-size: .85rem; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg);
+  padding: 10px 16px; border-radius: 10px; font-weight: 500; font-size: .9rem; box-shadow: var(--shadow); z-index: 20; max-width: calc(100% - 32px); }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .85rem; }
+footer { margin-top: 40px; font-size: .78rem; color: var(--muted); max-width: 70ch; }
+@media (max-width: 520px) {
+  .face { padding: 22px 16px 22px 44px; } .face::before { left: 28px; } .face .lbl { left: 40px; }
+  .card { aspect-ratio: 4 / 3.4; }
+  .answer button { min-width: 0; flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- Sample decks (original study content, not official HOSA test material) ---------- */
+const SAMPLES = [
+  { id: "s-mm-facts", labels: ["Prompt", "Answer"], name: "Medical Math: Conversions & Formulas", desc: "The equivalents, formulas and rounding rules you must know from memory. No conversion charts are allowed during the test.", sample: true, cards: [
+    ["1 kg = ? g", "1,000 g"], ["1 g = ? mg", "1,000 mg"], ["1 mg = ? mcg", "1,000 mcg"], ["1 kg = ? lb", "2.2 lb"], ["1 lb = ? oz (weight)", "16 oz"],
+    ["1 L = ? mL", "1,000 mL"], ["1 cc (cm³) = ? mL", "1 mL"], ["1 L = ? dL", "10 dL"], ["1 m = ? cm = ? mm", "100 cm = 1,000 mm"], ["1 cm = ? mm", "10 mm"],
+    ["1 inch = ? cm", "2.54 cm"], ["1 m ≈ ? inches", "39.4 inches"], ["1 foot = ? inches", "12 inches"],
+    ["1 tsp = ? mL", "5 mL"], ["1 tbsp = ? tsp = ? mL", "3 tsp = 15 mL"], ["1 fluid oz = ? tbsp = ? mL", "2 tbsp = 6 tsp = 30 mL"],
+    ["1 cup = ? oz = ? mL", "8 oz = 16 tbsp = 240 mL"], ["1 mL = ? drops (gtts)", "15 gtts"],
+    ["°F to °C formula", "°C = (°F − 32) × 5/9"], ["°C to °F formula", "°F = (°C × 9/5) + 32"],
+    ["Body surface area (metric)", "BSA (m²) = √( height in cm × weight in kg ÷ 3,600 )"], ["Body surface area (household)", "BSA (m²) = √( height in in × weight in lb ÷ 3,131 )"],
+    ["Dose formula (desired over have)", "Amount to give = (Desired dose ÷ Dose on hand) × Quantity\nAlso written D/H × Q"],
+    ["IV flow rate in mL/hr", "mL/hr = Total volume (mL) ÷ Total time (hr)"], ["IV drip rate in gtt/min", "gtt/min = (Volume in mL × Drop factor in gtt/mL) ÷ Time in minutes"],
+    ["Dilution formula", "C₁ × V₁ = C₂ × V₂\nStrength of stock × volume of stock = strength wanted × volume wanted"],
+    ["Percent solution (w/v) means…", "Grams of drug per 100 mL\nExample: 5% = 5 g in 100 mL"], ["Ratio strength 1:1,000 means…", "1 g in 1,000 mL, which equals 1 mg/mL"],
+    ["D5W", "5% dextrose in water: 5 g dextrose per 100 mL"], ["Normal saline (NS)", "0.9% sodium chloride: 0.9 g NaCl per 100 mL"],
+    ["Default rounding rule on the test", "Round to the nearest whole number unless the question says otherwise. Look one digit to the right: 5 or more rounds up, 4 or less stays."],
+    ["How are pediatric doses rounded?", "Always DOWN, to avoid an overdose\nExample: 112.5 mg becomes 112 mg"],
+    ["24-hour clock: 3:45 PM", "1545"], ["24-hour clock: 12:30 AM", "0030"], ["24-hour clock: 2215", "10:15 PM"],
+    ["Mean", "The average: add all values, then divide by how many values there are"], ["Median", "The middle value when the data are in order (average the two middle values if the count is even)"],
+    ["Mode", "The value that appears most often"], ["Standard deviation", "How spread out values are from the mean. A small SD means values cluster close to the mean."],
+    ["Units (U)", "A measure of drug activity used for drugs like insulin and heparin, not a weight or volume"]
+  ]},
+  { id: "s-mm-problems", askTerm: true, labels: ["Problem", "Solution"], name: "Medical Math: Practice Problems", desc: "Original worked problems in the style of the event: dosages, IV rates, solutions, conversions and statistics. Solve on paper, then flip.", sample: true, cards: [
+    ["Ordered: 250 mg. On hand: 125 mg per 5 mL. How many mL do you give?", "10 mL\n250 mg ÷ 125 mg × 5 mL = 10 mL"],
+    ["Ordered: 0.5 g. On hand: 250 mg tablets. How many tablets?", "2 tablets\n0.5 g = 500 mg; 500 ÷ 250 = 2"],
+    ["Ordered: 15 mg. On hand: 10 mg per 2 mL. How many mL?", "3 mL\n15 ÷ 10 × 2 mL = 3 mL"],
+    ["Ordered: heparin 5,000 units. Vial: 10,000 units/mL. How many mL?", "0.5 mL\n5,000 ÷ 10,000 × 1 mL = 0.5 mL"],
+    ["Ordered: 0.25 mg. How many mcg is that?", "250 mcg\n0.25 mg × 1,000 mcg/mg = 250 mcg"],
+    ["A child weighs 44 lb. The dose is 5 mg/kg. How many mg?", "100 mg\n44 lb ÷ 2.2 = 20 kg; 20 kg × 5 mg/kg = 100 mg"],
+    ["A child weighs 33 lb. The dose is 7.5 mg/kg. How many mg?", "112 mg\n33 ÷ 2.2 = 15 kg; 15 × 7.5 = 112.5 mg; pediatric doses round DOWN to 112 mg"],
+    ["A patient weighs 165 lb. Weight in kg?", "75 kg\n165 ÷ 2.2 = 75 kg"],
+    ["A patient is 5 ft 6 in tall. Height in cm (whole number)?", "168 cm\n5 ft × 12 = 60 in + 6 = 66 in; 66 × 2.54 = 167.64, rounds to 168 cm"],
+    ["Infuse 1,000 mL over 8 hours. Rate in mL/hr?", "125 mL/hr\n1,000 mL ÷ 8 hr = 125 mL/hr"],
+    ["Infuse 1,000 mL over 8 hours. Drop factor 15 gtt/mL. Rate in gtt/min?", "31 gtt/min\n125 mL/hr ÷ 60 min × 15 gtt/mL = 31.25, rounds to 31"],
+    ["An IV runs at 60 mL/hr. Drop factor 20 gtt/mL. Rate in gtt/min?", "20 gtt/min\n60 mL × 20 gtt/mL ÷ 60 min = 20"],
+    ["500 mL runs at 100 mL/hr, starting at 0800. When does it finish (24-hour clock)?", "1300\n500 ÷ 100 = 5 hr; 0800 + 5 hr = 1300"],
+    ["600 mL runs at 40 gtt/min with a drop factor of 10 gtt/mL, starting at 2000. When does it finish?", "2230\n40 gtt/min ÷ 10 = 4 mL/min = 240 mL/hr; 600 ÷ 240 = 2.5 hr; 2000 + 2 hr 30 min = 2230"],
+    ["Heparin 25,000 units in 500 mL runs at 20 mL/hr. How many units per hour?", "1,000 units/hr\n25,000 ÷ 500 = 50 units/mL; 50 × 20 mL/hr = 1,000 units/hr"],
+    ["How many grams of dextrose are in 1,000 mL of D5W?", "50 g\n5% = 5 g per 100 mL; 5 × 10 = 50 g"],
+    ["How many grams of NaCl are in 250 mL of 0.9% saline? (nearest hundredth)", "2.25 g\n0.9 g per 100 mL × 2.5 = 2.25 g"],
+    ["How many grams of drug are needed to make 400 mL of a 2% solution?", "8 g\n2 g per 100 mL × 4 = 8 g"],
+    ["You need 500 mL of a 10% solution from a 50% stock. How much stock?", "100 mL of stock + 400 mL diluent\nC₁V₁ = C₂V₂: 50% × V₁ = 10% × 500 mL, so V₁ = 100 mL"],
+    ["Make 200 mL of a 1/4 strength solution. How much full-strength solution and how much water?", "50 mL solution + 150 mL water\n1/4 × 200 mL = 50 mL; 200 − 50 = 150 mL"],
+    ["Epinephrine 1:1,000. How many mg are in 1 mL?", "1 mg\n1:1,000 = 1 g in 1,000 mL = 1,000 mg in 1,000 mL = 1 mg/mL"],
+    ["Convert 38.5 °C to °F (nearest tenth).", "101.3 °F\n38.5 × 9/5 = 69.3; 69.3 + 32 = 101.3"],
+    ["Convert 102.2 °F to °C.", "39 °C\n102.2 − 32 = 70.2; 70.2 × 5/9 = 39"],
+    ["Convert 98.6 °F to °C.", "37 °C\n98.6 − 32 = 66.6; 66.6 × 5/9 = 37"],
+    ["How many mL are in 2 tsp?", "10 mL\n2 × 5 mL = 10 mL"],
+    ["How many mL are in 1½ oz?", "45 mL\n1.5 × 30 mL = 45 mL"],
+    ["Convert 3,500 g to kg (nearest tenth).", "3.5 kg\n3,500 ÷ 1,000 = 3.5 kg"],
+    ["BSA for a patient 180 cm tall weighing 80 kg?", "2 m²\n180 × 80 = 14,400; ÷ 3,600 = 4; √4 = 2"],
+    ["BSA for a patient 150 cm tall weighing 54 kg? (nearest tenth)", "1.5 m²\n150 × 54 = 8,100; ÷ 3,600 = 2.25; √2.25 = 1.5"],
+    ["The dose is 100 mg/m². The patient's BSA is 1.5 m². How many mg?", "150 mg\n100 × 1.5 = 150 mg"],
+    ["Pulse readings: 72, 80, 76, 80, 88. Find the mean, median and mode.", "Mean 79.2, median 80, mode 80\nSum 396 ÷ 5 = 79.2; in order 72, 76, 80, 80, 88, middle value 80; 80 appears twice"],
+    ["Round 2.346 to the nearest hundredth.", "2.35\nThe digit after the hundredths place is 6, so round up"],
+    ["Round 47.5 to the nearest whole number.", "48\nThe digit after the ones place is 5, so round up"]
+  ]},
+  { id: "s-medterm", name: "Medical Terminology: Word Parts", desc: "Common prefixes, suffixes and roots that medical words are built from.", sample: true, cards: [
+    ["cardi/o", "Heart"], ["hepat/o", "Liver"], ["nephr/o, ren/o", "Kidney"], ["gastr/o", "Stomach"], ["oste/o", "Bone"],
+    ["arthr/o", "Joint"], ["derm/o, dermat/o", "Skin"], ["neur/o", "Nerve"], ["pulmon/o, pneum/o", "Lung"], ["hem/o, hemat/o", "Blood"],
+    ["-itis", "Inflammation"], ["-ectomy", "Surgical removal; excision"], ["-otomy", "Cutting into; incision"], ["-ostomy", "Surgical creation of an opening"],
+    ["-algia", "Pain"], ["-emia", "Blood condition"], ["-megaly", "Enlargement"], ["-plasty", "Surgical repair"], ["-scopy", "Visual examination with an instrument"],
+    ["-logy", "Study of"], ["brady-", "Slow"], ["tachy-", "Fast"], ["hyper-", "Above normal; excessive"], ["hypo-", "Below normal; deficient"],
+    ["peri-", "Around"], ["intra-", "Within"], ["dys-", "Painful, difficult or abnormal"], ["a-, an-", "Without; absence of"]
+  ]},
+  { id: "s-medterm-words", name: "Medical Terminology: Whole Terms", desc: "Build-it-yourself terms. Try to break each into its word parts before flipping.", sample: true, cards: [
+    ["Gastritis", "Inflammation of the stomach"], ["Hepatomegaly", "Enlargement of the liver"], ["Arthralgia", "Joint pain"],
+    ["Tachycardia", "Abnormally fast heart rate (over 100 beats per minute in adults)"], ["Bradycardia", "Abnormally slow heart rate (under 60 beats per minute in adults)"],
+    ["Nephrectomy", "Surgical removal of a kidney"], ["Osteoporosis", "Condition of porous, weakened bones"], ["Dermatitis", "Inflammation of the skin"],
+    ["Hyperglycemia", "Higher than normal blood sugar"], ["Hypotension", "Lower than normal blood pressure"], ["Dyspnea", "Difficult or labored breathing"],
+    ["Apnea", "Temporary absence of breathing"], ["Colostomy", "Surgical opening from the colon to the outside of the body"],
+    ["Rhinoplasty", "Surgical repair of the nose"], ["Neurology", "Study of the nervous system"], ["Pericarditis", "Inflammation of the sac around the heart"],
+    ["Intravenous", "Within a vein"], ["Anemia", "Lack of red blood cells or hemoglobin in the blood"], ["Arthroscopy", "Visual examination of the inside of a joint"],
+    ["Cardiology", "Study of the heart"]
+  ]},
+  { id: "s-body", name: "Body Systems & Anatomy", desc: "Directional terms, organs and what each body system does.", sample: true, cards: [
+    ["Anterior (ventral)", "Toward the front of the body"], ["Posterior (dorsal)", "Toward the back of the body"], ["Superior", "Above; toward the head"],
+    ["Inferior", "Below; toward the feet"], ["Proximal", "Closer to the point where a limb attaches to the trunk"], ["Distal", "Farther from the point where a limb attaches to the trunk"],
+    ["Medial", "Toward the midline of the body"], ["Lateral", "Away from the midline of the body"], ["Sagittal plane", "Divides the body into left and right parts"],
+    ["Frontal (coronal) plane", "Divides the body into front and back parts"], ["Transverse plane", "Divides the body into upper and lower parts"],
+    ["Alveoli", "Tiny air sacs in the lungs where oxygen and carbon dioxide are exchanged"], ["Nephron", "The functional filtering unit of the kidney"],
+    ["Femur", "Thigh bone; the longest bone in the body"], ["Integumentary system", "Skin, hair and nails; protects the body and helps control temperature"],
+    ["Endocrine system", "Glands that release hormones into the blood"], ["Lymphatic system", "Returns fluid to the blood and helps fight infection"],
+    ["Pancreas", "Organ that makes digestive enzymes and the hormones insulin and glucagon"], ["Diaphragm", "Dome-shaped muscle that contracts to pull air into the lungs"],
+    ["Tricuspid valve", "Valve between the right atrium and right ventricle"], ["Aorta", "Largest artery; carries oxygen-rich blood from the left ventricle"],
+    ["Cerebellum", "Part of the brain that coordinates balance and movement"]
+  ]},
+  { id: "s-vitals", name: "Vital Signs & Patient Care", desc: "Normal adult ranges and basic care skills for health science events.", sample: true, cards: [
+    ["Normal adult oral temperature", "About 97.6 to 99.6 °F (36.5 to 37.5 °C)"], ["Normal adult resting pulse", "60 to 100 beats per minute"],
+    ["Normal adult respiratory rate", "12 to 20 breaths per minute"], ["Normal adult blood pressure", "Less than 120/80 mmHg"],
+    ["Systolic pressure", "Top number of a blood pressure reading; pressure when the heart contracts"], ["Diastolic pressure", "Bottom number of a blood pressure reading; pressure when the heart relaxes"],
+    ["Radial pulse", "Pulse taken at the wrist on the thumb side"], ["Apical pulse", "Pulse counted with a stethoscope over the apex of the heart"],
+    ["Sphygmomanometer", "Instrument used to measure blood pressure"], ["Pulse oximetry", "Measures oxygen saturation of the blood; normal is about 95 to 100%"],
+    ["Hand hygiene", "The single most important way to prevent the spread of infection"], ["Standard precautions", "Treating all blood and body fluids as potentially infectious"],
+    ["Fowler's position", "Patient sits up with the head of the bed raised 45 to 60 degrees"], ["Supine position", "Lying flat on the back, face up"],
+    ["Prone position", "Lying flat on the abdomen, face down"], ["HIPAA", "U.S. law that protects the privacy of patients' health information"],
+    ["Informed consent", "Permission a patient gives after the procedure, risks and options are explained"], ["Body mechanics", "Using correct posture and the large leg muscles to lift and move safely"]
+  ]}
+].map(d => ({ ...d, cards: d.cards.map((c, i) => ({ id: d.id + "-" + i, term: c[0], def: c[1] })) }));
+
+/* ---------- State + storage ---------- */
+const LS_KEY = "hsflash.v1";
+let userDecks = [];          // [{id,name,desc,cards:[{id,term,def}],updated}]
+let progress = {};           // {deckId: {cardId: "known"|"learning"}}
+let remote = null;           // {col} when the per-person cloud store is reachable
+let syncState = "local";
+
+function lsRead() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch { return null; } }
+function lsWrite() { try { localStorage.setItem(LS_KEY, JSON.stringify({ userDecks, progress })); } catch {} }
+(function loadLocal() { const s = lsRead(); if (s) { userDecks = s.userDecks || []; progress = s.progress || {}; } })();
+
+const pending = new Map(); let flushTimer = null;
+function queueRemote(docId, dataOrNull) {
+  if (!remote) return;
+  pending.set(docId, dataOrNull);
+  clearTimeout(flushTimer); flushTimer = setTimeout(flush, 800);
+}
+async function flush() {
+  const items = [...pending]; pending.clear();
+  for (const [id, data] of items) {
+    try { data ? await remote.col.doc(id).set(data) : await remote.col.doc(id).delete(); }
+    catch (e) { console.warn("Save failed", id, e && e.code); }
+  }
+}
+function saveProgress(deckId) { lsWrite(); queueRemote("prog_" + deckId, { marks: progress[deckId] || {} }); }
+function saveDeck(deck) { lsWrite(); queueRemote("deck_" + deck.id, { name: deck.name, desc: deck.desc || "", cards: deck.cards, updated: deck.updated || Date.now() }); }
+function removeDeck(id) { lsWrite(); queueRemote("deck_" + id, null); queueRemote("prog_" + id, null); }
+
+async function connectCloud() {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    const col = db.collection("data/users/" + uid);
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000));
+    const snap = await Promise.race([col.get(), timeout]);
+    remote = { col };
+    const cloudDecks = {}, cloudProg = {};
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      if (d.id.startsWith("deck_")) cloudDecks[d.id.slice(5)] = { id: d.id.slice(5), name: v.name, desc: v.desc, cards: v.cards || [], updated: v.updated || 0 };
+      else if (d.id.startsWith("prog_")) cloudProg[d.id.slice(5)] = v.marks || {};
+    });
+    // Merge: anything only on this device gets uploaded; cloud wins on conflicts.
+    const localById = Object.fromEntries(userDecks.map(d => [d.id, d]));
+    for (const d of userDecks) if (!cloudDecks[d.id]) saveDeck(d);
+    for (const [id, m] of Object.entries(progress)) if (!cloudProg[id]) queueRemote("prog_" + id, { marks: m });
+    userDecks = Object.values({ ...localById, ...cloudDecks });
+    progress = { ...progress, ...cloudProg };
+    lsWrite();
+    syncState = "cloud";
+    if (view.name === "home") render();
+    else updateSync();
+  } catch (e) { console.warn("Cloud sync unavailable", e && (e.code || e.message)); }
+}
+
+/* ---------- Helpers ---------- */
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const allDecks = () => [...userDecks.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)), ...SAMPLES];
+const findDeck = id => allDecks().find(d => d.id === id);
+const marksOf = id => (progress[id] ||= {});
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function stats(deck) {
+  const m = progress[deck.id] || {}; let k = 0, l = 0;
+  deck.cards.forEach(c => { if (m[c.id] === "known") k++; else if (m[c.id] === "learning") l++; });
+  return { total: deck.cards.length, known: k, learning: l, fresh: deck.cards.length - k - l };
+}
+let toastTimer;
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200); }
+function updateSync() {
+  const el = document.querySelector(".sync"); if (!el) return;
+  el.dataset.state = syncState;
+  el.textContent = syncState === "cloud" ? "Progress saved to your account" : "Progress saved in this browser";
+}
+
+/* ---------- Views ---------- */
+let view = { name: "home" };
+let prefs = { reverse: false };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(LS_KEY + ".prefs") || "{}") }; } catch {}
+function savePrefs() { try { localStorage.setItem(LS_KEY + ".prefs", JSON.stringify(prefs)); } catch {} }
+
+function render() {
+  if (view.name === "home") renderHome();
+  else if (view.name === "study") renderStudy();
+  else if (view.name === "quiz") renderQuiz();
+  else if (view.name === "edit") renderEditor();
+  updateSync();
+}
+function go(v) { view = v; render(); window.scrollTo({ top: 0 }); }
+
+function renderHome() {
+  const decks = allDecks();
+  const mine = decks.filter(d => !d.sample), samples = decks.filter(d => d.sample);
+  const deckCard = d => {
+    const s = stats(d), pk = s.total ? s.known / s.total * 100 : 0, pl = s.total ? s.learning / s.total * 100 : 0;
+    return `<article class="deck">
+      <div class="meta"><span class="tag">${d.sample ? "Sample deck" : "Your deck"}</span><span class="mono">${s.total} cards</span></div>
+      <h3>${esc(d.name)}</h3>
+      ${d.desc ? `<p class="desc">${esc(d.desc)}</p>` : ""}
+      <div class="bar" role="img" aria-label="${s.known} known, ${s.learning} still learning, ${s.fresh} not studied"><span class="k" style="width:${pk}%"></span><span class="l" style="width:${pl}%"></span></div>
+      <div class="legend"><span><b>${s.known}</b> known</span><span><b>${s.learning}</b> learning</span><span><b>${s.fresh}</b> new</span></div>
+      <div class="actions">
+        <button class="primary" data-act="study" data-id="${d.id}">Study</button>
+        <button data-act="quiz" data-id="${d.id}" ${d.cards.length < 4 ? "disabled title=\"Needs at least 4 cards\"" : ""}>Quiz</button>
+        <button class="ghost" data-act="edit" data-id="${d.id}">${d.sample ? "Copy &amp; edit" : "Edit"}</button>
+      </div>
+    </article>`;
+  };
+  $app.innerHTML = `
+    <header class="top">
+      <div><div class="eyebrow">Study for HOSA competitive events</div>
+        <h1>Health Science Flashcards</h1>
+        <p class="muted">Pick a deck, flip each card, and sort it into <strong>Know it</strong> or <strong>Still learning</strong>. Make your own decks by pasting terms or uploading a CSV.</p></div>
+      <span class="sync" data-state="${syncState}"></span>
+    </header>
+    <h2 style="margin-bottom:12px">Your decks</h2>
+    <div class="shelf" style="margin-bottom:32px">
+      ${mine.map(deckCard).join("")}
+      <button class="deck newdeck" data-act="new"><strong>+ New deck</strong><span>Paste term and definition pairs, or upload a CSV file</span></button>
+    </div>
+    <h2 style="margin-bottom:12px">Sample decks</h2>
+    <div class="shelf">${samples.map(deckCard).join("")}</div>
+    <footer>Sample decks are original practice material written for this app. They are not official HOSA test questions. Check your event guidelines on hosa.org for the reference books your test is based on.</footer>`;
+  $app.onclick = e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const id = b.dataset.id, act = b.dataset.act;
+    if (act === "study") startStudy(id, "all");
+    else if (act === "quiz") startQuiz(id);
+    else if (act === "edit") go({ name: "edit", id });
+    else if (act === "new") go({ name: "edit", id: null });
+  };
+}
+
+/* ---- Study ---- */
+function startStudy(id, mode, opts = {}) {
+  const deck = findDeck(id); if (!deck) return go({ name: "home" });
+  const m = marksOf(id);
+  let cards = deck.cards;
+  if (mode === "learning") cards = cards.filter(c => m[c.id] !== "known");
+  if (opts.ids) cards = deck.cards.filter(c => opts.ids.includes(c.id));
+  if (!cards.length) { toast("Nothing left to review. You know every card in this deck."); mode = "all"; cards = deck.cards; }
+  const doShuffle = opts.shuffle ?? view.shuffle ?? true;
+  go({ name: "study", id, mode, shuffle: doShuffle, queue: doShuffle ? shuffle(cards) : cards.slice(), pos: 0, flipped: false,
+       session: { known: 0, learning: 0, missed: new Set() }, total: cards.length });
+}
+function renderStudy() {
+  const v = view, deck = findDeck(v.id); const m = marksOf(v.id); const s = stats(deck);
+  const card = v.queue[v.pos];
+  const head = `<div class="studybar">
+      <div class="left"><button class="ghost" data-act="home" aria-label="Back to decks">← Decks</button><h2 style="min-width:0">${esc(deck.name)}</h2></div>
+      <div class="tools">
+        <button class="toggle" data-act="mode" aria-pressed="${v.mode === "learning"}" title="Only show cards you have not marked as known">Skip known cards</button>
+        <button class="toggle" data-act="reverse" aria-pressed="${prefs.reverse}" title="Show the definition first">Definition first</button>
+        <button data-act="shuffle">Shuffle</button>
+      </div></div>`;
+  if (!card) {
+    const ses = v.session;
+    $app.innerHTML = head + `<div class="stage"><div class="panel done">
+      <div class="eyebrow">Round complete</div>
+      <div class="big mono">${ses.known} / ${v.total}</div>
+      <p class="muted" style="margin:0">marked as known on the first try this round. Deck total: ${s.known} of ${s.total} known.</p>
+      <div class="row">
+        ${ses.missed.size ? `<button class="primary" data-act="missed">Review the ${ses.missed.size} I missed</button>` : ""}
+        <button ${ses.missed.size ? "" : 'class="primary"'} data-act="again">Study again</button>
+        <button data-act="quiz">Take a quiz</button>
+        <button class="ghost" data-act="reset">Reset deck progress</button>
+      </div>
+      <div class="confirm" id="resetConfirm" hidden>Clear all known/learning marks for this deck? <button class="danger" data-act="resetYes">Clear marks</button><button class="ghost" data-act="resetNo">Cancel</button></div>
+    </div></div>`;
+  } else {
+    const L = deck.labels || ["Term", "Definition"];
+    const front = prefs.reverse ? card.def : card.term, back = prefs.reverse ? card.term : card.def;
+    const mk = m[card.id];
+    const markBadge = mk ? `<span class="mark ${mk}">${mk === "known" ? "Known" : "Learning"}</span>` : "";
+    $app.innerHTML = head + `<div class="stage">
+      <div class="counter"><span>Card <b>${v.pos + 1}</b> of <b>${v.queue.length}</b></span><span class="k">Known <b>${v.session.known}</b></span><span class="l">Still learning <b>${v.session.learning}</b></span></div>
+      <button class="card ${v.flipped ? "flipped" : ""}" data-act="flip" aria-label="Flashcard. ${v.flipped ? "Showing answer" : "Showing question"}. Press to flip.">
+        <div class="inner">
+          <div class="face front"><span class="lbl">${prefs.reverse ? L[1] : L[0]}</span>${markBadge}<div class="txt">${esc(front)}</div><span class="hint">Tap or press Space to flip</span></div>
+          <div class="face back"><span class="lbl">${prefs.reverse ? L[0] : L[1]}</span>${markBadge}<div class="txt">${esc(back)}</div></div>
+        </div>
+      </button>
+      <div class="answer">
+        <button class="learn" data-act="learning">✗ Still learning</button>
+        <button class="know" data-act="known">✓ Know it</button>
+      </div>
+      <div class="keys"><span><kbd>Space</kbd> flip</span><span><kbd>←</kbd> still learning</span><span><kbd>→</kbd> know it</span><span><kbd>Z</kbd> undo</span></div>
+    </div>`;
+  }
+  $app.onclick = e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    studyAction(b.dataset.act);
+  };
+}
+function studyAction(act) {
+  const v = view;
+  if (act === "home") return go({ name: "home" });
+  if (act === "flip") { v.flipped = !v.flipped; document.querySelector(".card")?.classList.toggle("flipped", v.flipped); return; }
+  if (act === "known" || act === "learning") {
+    const card = v.queue[v.pos]; if (!card) return;
+    const m = marksOf(v.id);
+    v.history = v.history || [];
+    v.history.push({ pos: v.pos, card, prev: m[card.id], queue: v.queue.slice(), s: { known: v.session.known, learning: v.session.learning, missed: new Set(v.session.missed) } });
+    m[card.id] = act;
+    if (act === "known") { if (!v.session.missed.has(card.id)) v.session.known++; }
+    else {
+      v.session.learning++; v.session.missed.add(card.id);
+      // Bring it back later in this round so it gets another look.
+      const insertAt = Math.min(v.queue.length, v.pos + 4 + Math.floor(Math.random() * 3));
+      v.queue.splice(insertAt, 0, card);
+    }
+    saveProgress(v.id);
+    v.pos++; v.flipped = false; return render();
+  }
+  if (act === "undo") {
+    const h = (v.history || []).pop(); if (!h) return;
+    const m = marksOf(v.id); if (h.prev) m[h.card.id] = h.prev; else delete m[h.card.id];
+    v.queue = h.queue; // restore order before any re-queue
+    v.pos = h.pos; v.session = h.s; v.flipped = false; saveProgress(v.id); return render();
+  }
+  if (act === "mode") return startStudy(v.id, v.mode === "learning" ? "all" : "learning", { shuffle: v.shuffle });
+  if (act === "reverse") { prefs.reverse = !prefs.reverse; savePrefs(); v.flipped = false; return render(); }
+  if (act === "shuffle") { const rest = shuffle(v.queue.slice(v.pos)); v.queue = v.queue.slice(0, v.pos).concat(rest); v.flipped = false; toast("Shuffled the remaining cards"); return render(); }
+  if (act === "again") return startStudy(v.id, v.mode, { shuffle: true });
+  if (act === "missed") return startStudy(v.id, "all", { ids: [...v.session.missed], shuffle: true });
+  if (act === "quiz") return startQuiz(v.id);
+  if (act === "reset") { document.getElementById("resetConfirm").hidden = false; return; }
+  if (act === "resetNo") { document.getElementById("resetConfirm").hidden = true; return; }
+  if (act === "resetYes") { progress[v.id] = {}; saveProgress(v.id); toast("Deck progress cleared"); return go({ name: "home" }); }
+}
+
+/* ---- Quiz ---- */
+function startQuiz(id) {
+  const deck = findDeck(id); if (!deck || deck.cards.length < 4) return;
+  const qs = shuffle(deck.cards).slice(0, Math.min(15, deck.cards.length)).map(card => {
+    const unit = c => (c.def.split("\n")[0].match(/[A-Za-z°²%\/]+[^\d]*$/) || [""])[0].trim();
+    const pool = shuffle(deck.cards.filter(c => c.id !== card.id && c.term !== card.term && c.def.split("\n")[0] !== card.def.split("\n")[0]));
+    const others = deck.askTerm ? pool.sort((a, b) => (unit(b) === unit(card)) - (unit(a) === unit(card))).slice(0, 3) : pool.slice(0, 3);
+    return { card, options: shuffle([card, ...others]) };
+  });
+  go({ name: "quiz", id, qs, i: 0, picked: null, score: 0, wrong: [] });
+}
+function renderQuiz() {
+  const v = view, deck = findDeck(v.id);
+  const head = `<div class="studybar"><div class="left"><button class="ghost" data-act="home">← Decks</button><h2>${esc(deck.name)} quiz</h2></div></div>`;
+  if (v.i >= v.qs.length) {
+    const pct = Math.round(v.score / v.qs.length * 100);
+    $app.innerHTML = head + `<div class="stage"><div class="panel done">
+      <div class="eyebrow">Quiz score</div><div class="big mono">${pct}%</div>
+      <p class="muted" style="margin:0">${v.score} of ${v.qs.length} correct. Missed cards are marked "Still learning".</p>
+      <div class="row">${v.wrong.length ? `<button class="primary" data-act="studyWrong">Study the ${v.wrong.length} I missed</button>` : ""}
+        <button ${v.wrong.length ? "" : 'class="primary"'} data-act="again">New quiz</button><button data-act="home">Back to decks</button></div>
+    </div></div>`;
+  } else {
+    const q = v.qs[v.i];
+    const rev = deck.askTerm ? !prefs.reverse : prefs.reverse;
+    const ask = rev ? q.card.term : q.card.def;
+    const opt = o => (rev ? o.def : o.term).split("\n")[0];
+    $app.innerHTML = head + `<div class="stage"><div class="panel q">
+      <div class="qhead"><span>Question <span class="mono">${v.i + 1}/${v.qs.length}</span></span><span>Score <span class="mono">${v.score}</span></span></div>
+      <div class="eyebrow">${deck.askTerm ? (rev ? "Choose the answer" : "Which problem has this answer?") : rev ? "Which definition matches this term?" : "Which term matches this definition?"}</div>
+      <div class="prompt">${esc(ask)}</div>
+      <div class="opts">${q.options.map((o, k) => {
+        let cls = "";
+        if (v.picked !== null) { if (o.id === q.card.id) cls = "right"; else if (k === v.picked) cls = "wrong"; }
+        return `<button class="${cls}" data-act="pick" data-k="${k}" ${v.picked !== null ? "disabled" : ""}><span class="letter">${"ABCD"[k]}</span><span>${esc(opt(o))}</span></button>`;
+      }).join("")}</div>
+      ${v.picked !== null && q.card.def.includes("\n") ? `<div class="solution"><div class="eyebrow">Worked solution</div>${esc(q.card.def)}</div>` : ""}
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="keys"><span><kbd>1</kbd>–<kbd>4</kbd> answer</span><span><kbd>Enter</kbd> next</span></span>
+        <button class="primary" data-act="next" ${v.picked === null ? "disabled" : ""}>${v.i + 1 === v.qs.length ? "See score" : "Next question"}</button>
+      </div>
+    </div></div>`;
+  }
+  $app.onclick = e => { const b = e.target.closest("[data-act]"); if (!b || b.disabled) return; quizAction(b.dataset.act, +b.dataset.k); };
+}
+function quizAction(act, k) {
+  const v = view;
+  if (act === "home") return go({ name: "home" });
+  if (act === "again") return startQuiz(v.id);
+  if (act === "studyWrong") return startStudy(v.id, "all", { ids: v.wrong, shuffle: true });
+  if (act === "pick" && v.picked === null && v.qs[v.i]) {
+    const q = v.qs[v.i]; v.picked = k;
+    if (q.options[k].id === q.card.id) v.score++;
+    else { v.wrong.push(q.card.id); marksOf(v.id)[q.card.id] = "learning"; saveProgress(v.id); }
+    return render();
+  }
+  if (act === "next" && v.picked !== null) { v.i++; v.picked = null; return render(); }
+}
+
+/* ---- Editor / import ---- */
+function parseCards(text) {
+  const lines = text.replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean);
+  const out = [];
+  const csvSplit = line => { const cells = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) { const ch = line[i];
+      if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ",") { cells.push(cur); cur = ""; } else cur += ch; }
+    cells.push(cur); return cells; };
+  lines.forEach((line, idx) => {
+    let parts = null;
+    if (line.includes("\t")) parts = line.split("\t");
+    else if (/\s[-–—]\s/.test(line)) { const m = line.match(/^(.*?)\s[-–—]\s(.*)$/); parts = [m[1], m[2]]; }
+    else if (line.includes(":") && !line.startsWith('"')) { const i = line.indexOf(":"); parts = [line.slice(0, i), line.slice(i + 1)]; }
+    else if (line.includes(",")) { const c = csvSplit(line); parts = [c[0], c.slice(1).join(", ")]; }
+    if (!parts) return;
+    const term = parts[0].trim().replace(/^"|"$/g, ""), def = parts.slice(1).join(" ").trim().replace(/^"|"$/g, "");
+    if (!term || !def) return;
+    if (idx === 0 && /^term$/i.test(term) && /^def(inition)?$/i.test(def)) return;
+    out.push({ term, def });
+  });
+  return out;
+}
+const toText = cards => cards.map(c => `${c.term} - ${c.def.replace(/\n/g, " / ")}`).join("\n");
+
+function renderEditor() {
+  const src = view.id ? findDeck(view.id) : null;
+  const isCopy = src && src.sample;
+  if (view.draft === undefined) {
+    view.draft = { name: src ? (isCopy ? src.name + " (my copy)" : src.name) : "", desc: src ? src.desc || "" : "", text: src ? toText(src.cards) : "" };
+  }
+  const d = view.draft;
+  $app.innerHTML = `
+    <div class="studybar"><div class="left"><button class="ghost" data-act="home">← Decks</button>
+      <h2>${src && !isCopy ? "Edit deck" : isCopy ? "Copy sample deck" : "New deck"}</h2></div></div>
+    <form class="panel editor" id="edForm" style="width:100%">
+      <div class="field"><label for="edName">Deck name</label><input type="text" id="edName" maxlength="80" placeholder="For example: Pathophysiology unit 3" value="${esc(d.name)}" required></div>
+      <div class="field"><label for="edDesc">Short description <span class="muted">(optional)</span></label><input type="text" id="edDesc" maxlength="160" value="${esc(d.desc)}"></div>
+      <div class="field"><label for="edText">Cards, one per line</label>
+        <textarea id="edText" spellcheck="false" placeholder="Hepat/o - Liver&#10;Tachycardia - Fast heart rate&#10;Femur: Thigh bone">${esc(d.text)}</textarea>
+        <div class="help">Put the term first, then the definition. Separate them with <code> - </code>, a colon <code>:</code>, a tab (paste straight from a spreadsheet or Quizlet export), or a comma like a CSV file.</div>
+        <div class="row" style="justify-content:flex-start"><label class="btn" for="edFile" style="cursor:pointer">Upload CSV or text file</label>
+          <input type="file" id="edFile" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden></div>
+      </div>
+      <div class="field"><label>Preview <span class="muted mono" id="edCount"></span></label><div class="preview" id="edPreview"></div></div>
+      <div class="err" id="edErr" hidden></div>
+      <div class="row" style="justify-content:space-between">
+        <div>${src && !isCopy ? `<button type="button" class="danger" data-act="del">Delete deck</button>
+          <span class="confirm" id="delConfirm" hidden>Delete this deck and its progress? <button type="button" class="danger" data-act="delYes">Delete</button><button type="button" class="ghost" data-act="delNo">Cancel</button></span>` : ""}</div>
+        <div class="row"><button type="button" class="ghost" data-act="home">Cancel</button><button type="submit" class="primary">Save deck</button></div>
+      </div>
+    </form>`;
+  const $t = document.getElementById("edText"), $n = document.getElementById("edName"), $d = document.getElementById("edDesc");
+  const refresh = () => {
+    d.text = $t.value; d.name = $n.value; d.desc = $d.value;
+    const cards = parseCards($t.value);
+    document.getElementById("edCount").textContent = cards.length ? `${cards.length} cards` : "";
+    document.getElementById("edPreview").innerHTML = cards.length
+      ? `<table><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>${cards.slice(0, 200).map(c => `<tr><td>${esc(c.term)}</td><td>${esc(c.def)}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="muted" style="margin:12px">Cards you type or paste show up here.</p>`;
+  };
+  [$t, $n, $d].forEach(el => el.addEventListener("input", refresh)); refresh();
+  document.getElementById("edFile").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $t.value = ($t.value.trim() ? $t.value.trim() + "\n" : "") + r.result; if (!$n.value) $n.value = f.name.replace(/\.[^.]+$/, ""); refresh(); toast(`Added ${parseCards(String(r.result)).length} cards from ${f.name}`); };
+    r.readAsText(f);
+  });
+  document.getElementById("edForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const cards = parseCards($t.value), err = document.getElementById("edErr");
+    if (!$n.value.trim()) { err.textContent = "Give the deck a name."; err.hidden = false; return $n.focus(); }
+    if (!cards.length) { err.textContent = "Add at least one card. Use a line like: Hepat/o - Liver"; err.hidden = false; return $t.focus(); }
+    let deck;
+    if (src && !isCopy) {
+      deck = src; const old = Object.fromEntries(src.cards.map(c => [c.term + "\u0000" + c.def, c.id]));
+      const oldByTerm = Object.fromEntries(src.cards.map(c => [c.term, c.id]));
+      deck.cards = cards.map(c => ({ id: old[c.term + "\u0000" + c.def] || oldByTerm[c.term] || uid(), ...c }));
+      const ids = new Set(); deck.cards.forEach(c => { if (ids.has(c.id)) c.id = uid(); ids.add(c.id); });
+    } else {
+      deck = { id: uid(), cards: cards.map(c => ({ id: uid(), ...c })) }; userDecks.push(deck);
+    }
+    deck.name = $n.value.trim(); deck.desc = $d.value.trim(); deck.updated = Date.now();
+    saveDeck(deck); toast(`Saved "${deck.name}" with ${deck.cards.length} cards`); go({ name: "home" });
+  });
+  $app.onclick = e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const act = b.dataset.act;
+    if (act === "home") go({ name: "home" });
+    if (act === "del") document.getElementById("delConfirm").hidden = false;
+    if (act === "delNo") document.getElementById("delConfirm").hidden = true;
+    if (act === "delYes") { userDecks = userDecks.filter(x => x.id !== src.id); delete progress[src.id]; removeDeck(src.id); toast("Deck deleted"); go({ name: "home" }); }
+  };
+}
+
+/* ---------- Keyboard ---------- */
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (view.name === "study" && view.queue[view.pos]) {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); studyAction("flip"); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); studyAction("known"); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); studyAction("learning"); }
+    else if (e.key === "z" || e.key === "Z") studyAction("undo");
+  } else if (view.name === "quiz" && view.qs[view.i]) {
+    if (/^[1-4]$/.test(e.key) && view.picked === null) quizAction("pick", +e.key - 1);
+    else if (e.key === "Enter" && view.picked !== null) { e.preventDefault(); quizAction("next"); }
+  }
+});
+
+render();
+connectCloud();
+})();
+</script>
+</body>
+</html>
